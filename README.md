@@ -21,6 +21,10 @@ Pip bounces automatically. You steer.
 
 Bounce on all three colours in the soup order for 250 points and a rocket boost. If you fall, a ladybird can rescue you. You start with one and earn another for every two soups.
 
+## Scores
+
+Your last score and best score show on the start and pause screens. The game over screen shows your previous and best scores. They are saved in the browser you play in, so they don't follow you to another device.
+
 ## Levels
 
 - **Level 1** ends when you pass 10,000 points.

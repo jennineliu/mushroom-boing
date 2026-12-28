@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Boing forest</title>
-<meta name="claude:search" content="Boing forest is an arcade jumping game about a frog who climbs a forest by bouncing on coloured mushrooms. Each colour does something different: plain hops, super springs, coins, floaty spores and disappearing caps. Players steer left and right, collect colours to finish soup orders, and chase a best score. Passing 10,000 points ends level 1 and opens a harder level 2 at dusk. Cartoon look with a sky that shifts from morning to starry night. Similar to Doodle Jump or an endless vertical platformer.">
+<meta name="claude:search" content="Boing forest is an arcade jumping game about a frog who climbs a forest by bouncing on coloured mushrooms. Each colour does something different: plain hops, super springs, coins, floaty spores and disappearing caps. Players steer left and right, collect colours to finish soup orders, and chase a best score. Passing 10,000 points ends level 1 and opens a harder level 2 at dusk. Last and best scores are remembered. Cartoon look with a sky that shifts from morning to starry night. Similar to Doodle Jump or an endless vertical platformer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&family=Titan+One&display=swap">
 <style>
@@ -33,6 +33,10 @@ li img{width:48px;height:48px}li b{font-weight:900}
 .go:active{transform:translateY(5px);box-shadow:0 1px 0 #9c1f35}
 button:focus-visible{outline:4px solid #2b7de0;outline-offset:3px;border-radius:16px}
 small{display:block;margin-top:16px;font-size:14px}
+.scores{display:flex;justify-content:center;gap:10px;margin:0 0 16px}
+.scores[hidden]{display:none}
+.scores div{flex:1;max-width:170px;background:#ffe3b0;border-radius:18px;padding:8px 10px;line-height:1.2}
+.scores b{display:block;font:400 24px "Titan One",Nunito,sans-serif}
 #final,#levelscore{display:block;font-size:64px;line-height:1.1}
 @media(max-width:420px){#order{padding:6px 10px;gap:3px}#order::before{display:none}}
 @media(max-height:640px){.panel>div{padding:14px 20px}li img{width:36px;height:36px}h1,h2{font-size:34px}}
@@ -51,12 +55,13 @@ small{display:block;margin-top:16px;font-size:14px}
  <h1>Boing forest</h1>
  <p>Steer Pip the frog up the forest. Bounce on all three colours in the soup order for a rocket boost. Pass 10,000 points to reach level 2.</p>
  <ul id="guide"></ul>
+ <div class="scores" id="startscores" hidden></div>
  <button class="go" id="play">Start hopping</button>
  <small>Arrow keys or A and D to steer. On a touchscreen, hold where you want Pip to go.</small>
 </div></section>
-<section class="panel" id="paused" hidden><div><h2>Tea break</h2><p>Pip is hovering politely.</p><button class="go" id="resume">Keep hopping</button></div></section>
+<section class="panel" id="paused" hidden><div><h2>Tea break</h2><p>Pip is hovering politely.</p><div class="scores" id="pausescores" hidden></div><button class="go" id="resume">Keep hopping</button></div></section>
 <section class="panel" id="level" hidden><div><h2>Level 2!</h2><output id="levelscore">0</output><p>Pip made it through the morning forest. Now it's dusk, and the mushrooms are smaller, further apart and restless. Ladybirds want three soups each now.</p><button class="go" id="next">Hop into level 2</button></div></section>
-<section class="panel" id="over" hidden><div><h2 id="quip">Splat!</h2><output id="final">0</output><p id="stats"></p><button class="go" id="again">Hop again</button></div></section>
+<section class="panel" id="over" hidden><div><h2 id="quip">Splat!</h2><output id="final">0</output><p id="stats"></p><div class="scores" id="overscores" hidden></div><button class="go" id="again">Hop again</button></div></section>
 <script>
 const $=i=>document.getElementById(i), TAU=Math.PI*2, PW=440;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -113,11 +118,11 @@ for(const n of NAMES){const c=document.createElement('canvas');c.width=c.height=
 $('guide').innerHTML=NAMES.map(n=>`<li><img src="${ICON[n]}" alt=""><span><b>${KINDS[n].name}.</b> ${KINDS[n].does}</span></li>`).join('');
 
 // ---- State (plain data, so it can survive a page update) ----
-let S,mode='start',best=0,sound=true;
-try{best=+localStorage.getItem('boing-best')||0}catch{}
+let S,mode='start',best=0,last=null,sound=true; // last is null until a run has been saved
+try{best=+localStorage.getItem('boing-best')||0;const l=localStorage.getItem('boing-last');if(l!==null)last=+l||0}catch{}
 const newOrder=()=>[0,0,0].map(()=>({k:pick(NAMES),got:false}));
 function fresh(level=1){
- S={level,f:{x:PW/2,y:-120,vx:0,vy:-830,sq:0,face:1,float:0,rocket:0,spin:0},m:[],top:0,cam:-560,high:0,bonus:0,soups:0,lifts:1,order:newOrder(),t:0,seen:0};
+ S={level,prev:last,f:{x:PW/2,y:-120,vx:0,vy:-830,sq:0,face:1,float:0,rocket:0,spin:0},m:[],top:0,cam:-560,high:0,bonus:0,soups:0,lifts:1,order:newOrder(),t:0,seen:0};
  S.m.push({x:PW/2,y:0,w:130,k:'red',sq:0,mv:0,ph:0,gone:0});
 }
 function grow(){
@@ -199,16 +204,21 @@ function effects(dt){
  for(const b of bits){b.x+=b.vx*dt;b.y+=b.vy*dt;b.vy+=500*dt;b.l-=dt*1.7}bits=bits.filter(b=>b.l>0);
  for(const w of words){w.y-=45*dt;w.l-=dt*(w.big?.6:1.1)}words=words.filter(w=>w.l>0);
 }
-function record(){const s=score();if(s>best){best=s;S.rec=true;try{localStorage.setItem('boing-best',s)}catch{}}return s}
+function record(){const s=score();if(s>best){best=s;S.rec=true;try{localStorage.setItem('boing-best',s)}catch{}}last=s;try{localStorage.setItem('boing-last',s)}catch{}return s}
+function keep(){if((mode=='play'||mode=='paused')&&score()>0)record()} // leaving mid-run still counts
+function showScores(id,label,lastScore){
+ const rows=[[label,lastScore],['Best score',best||null]].filter(([,v])=>v!=null);
+ $(id).hidden=!rows.length;$(id).innerHTML=rows.map(([l,v])=>`<div>${l}<b>${v}</b></div>`).join('');
+}
 function levelUp(){mode='level';SFX.soup();$('levelscore').textContent=record();panels();$('next').focus()}
 function levelTwo(){
- const{soups,lifts,rec}=S,points=score();
- begin(2);Object.assign(S,{soups,lifts,rec,bonus:points}); // score and ladybirds carry over
+ const{soups,lifts,rec,prev}=S,points=score();
+ begin(2);Object.assign(S,{soups,lifts,rec,prev,bonus:points}); // score and ladybirds carry over
 }
 function finish(){
  mode='over';SFX.fall();const s=record(),rec=S.rec;
  $('quip').textContent=rec?'New best!':pick(['Splat!','Gravity wins','Mind the gap','Oh, crumbs']);
- $('final').textContent=s;$('stats').textContent=`You reached level ${S.level}. Soups served: ${S.soups}. Best score: ${best}.`;panels();$('again').focus();
+ $('final').textContent=s;$('stats').textContent=`You reached level ${S.level}. Soups served: ${S.soups}.`;panels();$('again').focus();
 }
 
 // ---- Drawing ----
@@ -290,7 +300,7 @@ function draw(){
 
 // ---- Screens and input ----
 function showOrder(){$('order').innerHTML=S.order.map(o=>`<img src="${ICON[o.k]}" class="${o.got?'got':''}" alt="${KINDS[o.k].name}${o.got?', done':''}">`).join('')}
-function panels(){$('start').hidden=mode!='start';$('paused').hidden=mode!='paused';$('over').hidden=mode!='over';$('level').hidden=mode!='level';$('hud').hidden=mode=='start'}
+function panels(){showScores('startscores','Last score',last);showScores('pausescores','Last score',S.prev);showScores('overscores','Previous score',S.prev);$('start').hidden=mode!='start';$('paused').hidden=mode!='paused';$('over').hidden=mode!='over';$('level').hidden=mode!='level';$('hud').hidden=mode=='start'}
 function wake(){try{AC??=new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch{}}
 function begin(level=1){wake();fresh(level);bits=[];words=[];aim=null;grow();mode='play';showOrder();panels();document.activeElement?.blur();shout(level>1?'Level 2!':'Fill the soup order!',PW/2,-330,true)}
 function pause(on){if(on&&mode=='play'){mode='paused';panels();$('resume').focus()}else if(!on&&mode=='paused'){wake();mode='play';panels();document.activeElement?.blur()}}
@@ -302,7 +312,8 @@ addEventListener('keyup',e=>{keys[key(e)]=false});
 const point=e=>{aim=e.clientX/innerWidth*VW-OX};
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);point(e)};cv.onpointermove=e=>{if(aim!==null)point(e)};cv.onpointerup=cv.onpointercancel=()=>{aim=null};
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;pause(true)});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pause(true);keep()}});
+addEventListener('pagehide',keep);
 addEventListener('resize',size);
 let then=0,acc=0;
 function loop(now){
@@ -312,7 +323,7 @@ function loop(now){
  if(mode=='start'&&!calm)S.t+=dt;
  draw();requestAnimationFrame(loop);
 }
-function boot(d){size();if(d?.S){S=d.S;S.level??=1;mode=d.mode=='play'?'paused':d.mode;showOrder();$('score').textContent=score();$('levelscore').textContent=score();if(mode=='over'){$('final').textContent=score();$('stats').textContent=`You reached level ${S.level}. Soups served: ${S.soups}. Best score: ${best}.`}}else{fresh();grow()}panels();requestAnimationFrame(loop)}
+function boot(d){size();if(d?.S){S=d.S;S.level??=1;mode=d.mode=='play'?'paused':d.mode;showOrder();$('score').textContent=score();$('levelscore').textContent=score();if(mode=='over'){$('final').textContent=score();$('stats').textContent=`You reached level ${S.level}. Soups served: ${S.soups}.`}}else{fresh();grow()}panels();requestAnimationFrame(loop)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,mode}));
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 </script></body></html>
