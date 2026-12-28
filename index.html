@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Boing forest</title>
-<meta name="claude:search" content="Boing forest is an arcade jumping game about a frog who climbs a forest by bouncing on coloured mushrooms. Each colour does something different: plain hops, super springs, coins, floaty spores and disappearing caps. Players steer left and right, collect colours to finish soup orders, and chase a best score. Cartoon look with a sky that shifts from morning to starry night. Similar to Doodle Jump or an endless vertical platformer.">
+<meta name="claude:search" content="Boing forest is an arcade jumping game about a frog who climbs a forest by bouncing on coloured mushrooms. Each colour does something different: plain hops, super springs, coins, floaty spores and disappearing caps. Players steer left and right, collect colours to finish soup orders, and chase a best score. Passing 10,000 points ends level 1 and opens a harder level 2 at dusk. Cartoon look with a sky that shifts from morning to starry night. Similar to Doodle Jump or an endless vertical platformer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&family=Titan+One&display=swap">
 <style>
@@ -33,7 +33,7 @@ li img{width:48px;height:48px}li b{font-weight:900}
 .go:active{transform:translateY(5px);box-shadow:0 1px 0 #9c1f35}
 button:focus-visible{outline:4px solid #2b7de0;outline-offset:3px;border-radius:16px}
 small{display:block;margin-top:16px;font-size:14px}
-#final{display:block;font-size:64px;line-height:1.1}
+#final,#levelscore{display:block;font-size:64px;line-height:1.1}
 @media(max-width:420px){#order{padding:6px 10px;gap:3px}#order::before{display:none}}
 @media(max-height:640px){.panel>div{padding:14px 20px}li img{width:36px;height:36px}h1,h2{font-size:34px}}
 @media(prefers-reduced-motion:reduce){#order img{transition:none}}
@@ -49,12 +49,13 @@ small{display:block;margin-top:16px;font-size:14px}
 </div>
 <section class="panel" id="start"><div>
  <h1>Boing forest</h1>
- <p>Steer Pip the frog up the forest. Bounce on all three colours in the soup order for a rocket boost.</p>
+ <p>Steer Pip the frog up the forest. Bounce on all three colours in the soup order for a rocket boost. Pass 10,000 points to reach level 2.</p>
  <ul id="guide"></ul>
  <button class="go" id="play">Start hopping</button>
  <small>Arrow keys or A and D to steer. On a touchscreen, hold where you want Pip to go.</small>
 </div></section>
 <section class="panel" id="paused" hidden><div><h2>Tea break</h2><p>Pip is hovering politely.</p><button class="go" id="resume">Keep hopping</button></div></section>
+<section class="panel" id="level" hidden><div><h2>Level 2!</h2><output id="levelscore">0</output><p>Pip made it through the morning forest. Now it's dusk, and the mushrooms are smaller, further apart and restless. Ladybirds want three soups each now.</p><button class="go" id="next">Hop into level 2</button></div></section>
 <section class="panel" id="over" hidden><div><h2 id="quip">Splat!</h2><output id="final">0</output><p id="stats"></p><button class="go" id="again">Hop again</button></div></section>
 <script>
 const $=i=>document.getElementById(i), TAU=Math.PI*2, PW=440;
@@ -68,7 +69,13 @@ const KINDS={
  blue:{cap:'#2f86ea',dark:'#1b55b8',mark:'#a8e4ff',jump:1230,name:'Blue',does:'Super spring. Hold on to your knees.',say:['BOIIING!','Wheeee!','Too high!']},
  gold:{cap:'#ffc21f',dark:'#e58a00',mark:'#fff3b0',jump:830,name:'Gold',does:'Coughs up 50 bonus points.',say:['Ka-ching!','Shiny!','Ooh, money!']},
  purple:{cap:'#9b4fe0',dark:'#6a2bb0',mark:'#e7c4ff',jump:900,name:'Purple',does:'Giggle spores. You float for a bit.',say:['Tee hee!','Floaty!','I am a feather']},
- pink:{cap:'#ff8fc0',dark:'#e0578f',mark:'#ffe1ee',jump:830,name:'Pink',does:'Very shy. Poofs after one bounce.',say:['Eep!','Poof!','Bye!']}
+ pink:{cap:'#ff8fc0',dark:'#e0578f',mark:'#ffe1ee',jump:830,name:'Pink',does:'Very shy. Poofs, then creeps back.',say:['Eep!','Poof!','Bye!']}
+};
+// ---- Levels: change the finish line or the difficulty here ----
+const GOAL=10000; // pass this score to finish level 1
+const LEVELS={
+ 1:{gap:[78,105],wider:62,size:[82,104],shrink:20,ease:0,move:[30,70],moving:-.03,extra:.5,soupsPerLadybird:2,sky:0},
+ 2:{gap:[100,125],wider:55,size:[66,82],shrink:12,ease:.4,move:[60,105],moving:.35,extra:.3,soupsPerLadybird:3,sky:2}
 };
 const NAMES=Object.keys(KINDS);
 
@@ -109,21 +116,22 @@ $('guide').innerHTML=NAMES.map(n=>`<li><img src="${ICON[n]}" alt=""><span><b>${K
 let S,mode='start',best=0,sound=true;
 try{best=+localStorage.getItem('boing-best')||0}catch{}
 const newOrder=()=>[0,0,0].map(()=>({k:pick(NAMES),got:false}));
-function fresh(){
- S={f:{x:PW/2,y:-120,vx:0,vy:-830,sq:0,face:1,float:0,rocket:0,spin:0},m:[],top:0,cam:-560,high:0,bonus:0,soups:0,lifts:1,order:newOrder(),t:0,seen:0};
+function fresh(level=1){
+ S={level,f:{x:PW/2,y:-120,vx:0,vy:-830,sq:0,face:1,float:0,rocket:0,spin:0},m:[],top:0,cam:-560,high:0,bonus:0,soups:0,lifts:1,order:newOrder(),t:0,seen:0};
  S.m.push({x:PW/2,y:0,w:130,k:'red',sq:0,mv:0,ph:0,gone:0});
 }
 function grow(){
+ const LV=LEVELS[S.level];
  while(S.top>S.cam-250){
-  const hard=clamp(-S.top/14000,0,1), last=S.m.at(-1);
-  S.top-=rnd(78,105)+hard*62;
+  const hard=clamp(LV.ease-S.top/14000,0,1), last=S.m.at(-1);
+  S.top-=rnd(...LV.gap)+hard*LV.wider;
   const want=S.order.filter(o=>!o.got).map(o=>o.k);
-  const add=(x,y)=>S.m.push({x,y,w:rnd(82,104)-hard*20,k:Math.random()<.35&&want.length?pick(want):pick(['red','red','red','blue','gold','gold','purple','pink','pink']),sq:0,mv:Math.random()<hard*.55-.03?rnd(30,70):0,ph:rnd(0,6),gone:0});
+  const add=(x,y)=>S.m.push({x,y,w:rnd(...LV.size)-hard*LV.shrink,k:Math.random()<.35&&want.length?pick(want):pick(['red','red','red','blue','gold','gold','purple','pink','pink']),sq:0,mv:Math.random()<hard*.55+LV.moving?rnd(...LV.move):0,ph:rnd(0,6),gone:0});
   const x=clamp(last.x+rnd(110,230)*pick([-1,1]),55,PW-55);
   add(x,S.top);
-  if(Math.random()<.5-hard*.25){const x2=x>PW/2?rnd(55,x-120):rnd(x+120,PW-55);add(x2,S.top-rnd(0,30))}
+  if(Math.random()<LV.extra-hard*.25){const x2=x>PW/2?rnd(55,x-120):rnd(x+120,PW-55);add(x2,S.top-rnd(0,30))}
  }
- S.m=S.m.filter(m=>m.y<S.cam+VH+200&&m.gone<1);
+ S.m=S.m.filter(m=>m.y<S.cam+VH+200);
 }
 let bits=[],words=[];
 const puff=(x,y,col,n=10,v=180)=>{if(calm)n=Math.ceil(n/3);for(let i=0;i<n;i++)bits.push({x,y,vx:rnd(-v,v),vy:rnd(-v,v*.3),r:rnd(3,8),c:col,l:1})};
@@ -154,7 +162,7 @@ function land(m){
  if(o){o.got=true;
   if(S.order.every(o=>o.got)){
    S.soups++;S.bonus+=250;S.order=newOrder();f.vy=-1650;f.rocket=1.1;f.float=0;
-   let extra="Soup's up! +250";if(S.soups%2==0){S.lifts=Math.min(3,S.lifts+1);extra='Soup! +1 ladybird'}
+   let extra="Soup's up! +250";if(S.soups%LEVELS[S.level].soupsPerLadybird==0){S.lifts=Math.min(3,S.lifts+1);extra='Soup! +1 ladybird'}
    shout(extra,PW/2,m.y-110,true);SFX.soup();NAMES.forEach(n=>puff(m.x,m.y,KINDS[n].cap,8,380));
   }
   showOrder();
@@ -174,7 +182,7 @@ function step(dt){
  let hit=null;
  for(const m of S.m){
   if(m.mv){m.ph+=dt*1.3;m.x=clamp(m.x+Math.cos(m.ph)*m.mv*dt,50,PW-50)}
-  m.sq=Math.max(0,m.sq-dt*3.5);if(m.gone)m.gone+=dt*3;
+  m.sq=Math.max(0,m.sq-dt*3.5);if(m.gone&&(m.gone+=dt*3)>10){m.gone=0;m.sq=1;puff(m.x,m.y,KINDS[m.k].cap,6)} // shy ones creep back after 3 seconds, so no gap becomes impossible
   if(!hit&&f.vy>0&&!m.gone&&old<=m.y+6&&f.y>=m.y&&Math.abs(f.x-m.x)<m.w/2+13)hit=m;
  }
  if(hit)land(hit);
@@ -185,15 +193,22 @@ function step(dt){
   else finish();
  }
  f.lady=Math.max(0,(f.lady||0)-dt);
+ if(mode=='play'&&S.level==1&&score()>GOAL)levelUp();
 }
 function effects(dt){
  for(const b of bits){b.x+=b.vx*dt;b.y+=b.vy*dt;b.vy+=500*dt;b.l-=dt*1.7}bits=bits.filter(b=>b.l>0);
  for(const w of words){w.y-=45*dt;w.l-=dt*(w.big?.6:1.1)}words=words.filter(w=>w.l>0);
 }
+function record(){const s=score();if(s>best){best=s;S.rec=true;try{localStorage.setItem('boing-best',s)}catch{}}return s}
+function levelUp(){mode='level';SFX.soup();$('levelscore').textContent=record();panels();$('next').focus()}
+function levelTwo(){
+ const{soups,lifts,rec}=S,points=score();
+ begin(2);Object.assign(S,{soups,lifts,rec,bonus:points}); // score and ladybirds carry over
+}
 function finish(){
- mode='over';SFX.fall();const s=score(),rec=s>best;if(rec){best=s;try{localStorage.setItem('boing-best',s)}catch{}}
+ mode='over';SFX.fall();const s=record(),rec=S.rec;
  $('quip').textContent=rec?'New best!':pick(['Splat!','Gravity wins','Mind the gap','Oh, crumbs']);
- $('final').textContent=s;$('stats').textContent=`Soups served: ${S.soups}. Best score: ${best}.`;panels();$('again').focus();
+ $('final').textContent=s;$('stats').textContent=`You reached level ${S.level}. Soups served: ${S.soups}. Best score: ${best}.`;panels();$('again').focus();
 }
 
 // ---- Drawing ----
@@ -242,7 +257,7 @@ function trunk(x,dir){
 }
 function draw(){
  c.setTransform(Z,0,0,Z,0,0);
- const p=clamp(S.high/3200,0,3.999),i=Math.floor(p),t=p-i,g=c.createLinearGradient(0,0,0,VH);
+ const p=clamp(LEVELS[S.level].sky+S.high/3200,0,3.999),i=Math.floor(p),t=p-i,g=c.createLinearGradient(0,0,0,VH);
  g.addColorStop(0,mix(SKY[i][0],SKY[i+1][0],t));g.addColorStop(1,mix(SKY[i][1],SKY[i+1][1],t));c.fillStyle=g;c.fillRect(0,0,VW,VH);
  const cam=S.cam, night=clamp((p-2.5)/1.3,0,1);
  if(night){c.fillStyle='#fff8d8';c.globalAlpha=night;for(let s=0;s<70;s++){c.beginPath();c.arc(s*197.3%VW,(s*131.7-cam*.03)%VH,1+s%3*.7,0,TAU);c.fill()}c.globalAlpha=1}
@@ -261,8 +276,8 @@ function draw(){
  if(VW>PW+20){trunk(OX,-1);trunk(OX+PW,1)}
  c.save();c.translate(OX,-cam);
  // ground
- if(cam+VH>40){c.fillStyle='#3f9a4a';c.beginPath();c.moveTo(-OX,170);c.quadraticCurveTo(PW/2,70,PW+OX,170);c.lineTo(PW+OX,900);c.lineTo(-OX,900);c.fill();c.fillStyle='#2f7d46';c.beginPath();c.moveTo(-OX,230);c.quadraticCurveTo(PW*.4,150,PW+OX,250);c.lineTo(PW+OX,900);c.lineTo(-OX,900);c.fill()}
- for(const m of S.m){if(m.y>cam+VH+20||m.y<cam-150)continue;c.globalAlpha=clamp(1-m.gone,0,1);mushroom(c,m.x,m.y,m.w*(1+m.gone*.4),m.k,Math.sin(m.sq*9)*m.sq*.6+m.sq*.2,S.t)}
+ if(cam+VH>40){c.fillStyle=S.level>1?'#4d6f8f':'#3f9a4a';c.beginPath();c.moveTo(-OX,170);c.quadraticCurveTo(PW/2,70,PW+OX,170);c.lineTo(PW+OX,900);c.lineTo(-OX,900);c.fill();c.fillStyle=S.level>1?'#3a5478':'#2f7d46';c.beginPath();c.moveTo(-OX,230);c.quadraticCurveTo(PW*.4,150,PW+OX,250);c.lineTo(PW+OX,900);c.lineTo(-OX,900);c.fill()}
+ for(const m of S.m){if(m.gone>=1||m.y>cam+VH+20||m.y<cam-150)continue;c.globalAlpha=clamp(1-m.gone,0,1);mushroom(c,m.x,m.y,m.w*(1+m.gone*.4),m.k,Math.sin(m.sq*9)*m.sq*.6+m.sq*.2,S.t)}
  c.globalAlpha=1;
  for(const b of bits){c.globalAlpha=clamp(b.l,0,1);c.fillStyle=b.c;c.beginPath();c.arc(b.x,b.y,b.r*(.5+b.l/2),0,TAU);c.fill()}
  c.globalAlpha=1;frog(S.f);
@@ -270,15 +285,16 @@ function draw(){
  for(const w of words){c.globalAlpha=clamp(w.l*2,0,1);c.font=`${w.big?36:23}px "Titan One",sans-serif`;c.lineWidth=7;c.strokeStyle='#3b1d3f';c.fillStyle='#fff';c.strokeText(w.s,w.x,w.y);c.fillText(w.s,w.x,w.y)}
  c.globalAlpha=1;c.restore();
  if(mode!='start')for(let l=0;l<S.lifts;l++)ladybird(OX+28+l*32,VH-26,1);
+ if(mode!='start'){c.font='20px "Titan One",sans-serif';c.textAlign='right';c.lineJoin='round';c.lineWidth=6;c.strokeStyle='#3b1d3f';c.fillStyle='#fff';const l='Level '+S.level;c.strokeText(l,OX+PW-14,VH-18);c.fillText(l,OX+PW-14,VH-18)}
 }
 
 // ---- Screens and input ----
 function showOrder(){$('order').innerHTML=S.order.map(o=>`<img src="${ICON[o.k]}" class="${o.got?'got':''}" alt="${KINDS[o.k].name}${o.got?', done':''}">`).join('')}
-function panels(){$('start').hidden=mode!='start';$('paused').hidden=mode!='paused';$('over').hidden=mode!='over';$('hud').hidden=mode=='start'}
+function panels(){$('start').hidden=mode!='start';$('paused').hidden=mode!='paused';$('over').hidden=mode!='over';$('level').hidden=mode!='level';$('hud').hidden=mode=='start'}
 function wake(){try{AC??=new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch{}}
-function begin(){wake();fresh();bits=[];words=[];aim=null;grow();mode='play';showOrder();panels();document.activeElement?.blur();shout('Fill the soup order!',PW/2,-330,true)}
+function begin(level=1){wake();fresh(level);bits=[];words=[];aim=null;grow();mode='play';showOrder();panels();document.activeElement?.blur();shout(level>1?'Level 2!':'Fill the soup order!',PW/2,-330,true)}
 function pause(on){if(on&&mode=='play'){mode='paused';panels();$('resume').focus()}else if(!on&&mode=='paused'){wake();mode='play';panels();document.activeElement?.blur()}}
-$('play').onclick=$('again').onclick=begin;$('resume').onclick=()=>pause(false);$('pause').onclick=()=>pause(mode=='play');
+$('play').onclick=$('again').onclick=()=>begin();$('next').onclick=levelTwo;$('resume').onclick=()=>pause(false);$('pause').onclick=()=>pause(mode=='play');
 $('mute').onclick=()=>{sound=!sound;$('mute').className=sound?'on':'off';$('mute').setAttribute('aria-pressed',!sound);$('mute').blur()};
 const key=e=>e.key.length==1?e.key.toLowerCase():e.key;
 addEventListener('keydown',e=>{const k=key(e);keys[k]=true;if(k.startsWith('Arrow')&&mode=='play')e.preventDefault();if((k=='p'||k=='Escape')&&!e.repeat)pause(mode=='play')});
@@ -296,7 +312,7 @@ function loop(now){
  if(mode=='start'&&!calm)S.t+=dt;
  draw();requestAnimationFrame(loop);
 }
-function boot(d){size();if(d?.S){S=d.S;mode=d.mode=='play'?'paused':d.mode;showOrder();$('score').textContent=score();if(mode=='over'){$('final').textContent=score();$('stats').textContent=`Soups served: ${S.soups}. Best score: ${best}.`}}else{fresh();grow()}panels();requestAnimationFrame(loop)}
+function boot(d){size();if(d?.S){S=d.S;S.level??=1;mode=d.mode=='play'?'paused':d.mode;showOrder();$('score').textContent=score();$('levelscore').textContent=score();if(mode=='over'){$('final').textContent=score();$('stats').textContent=`You reached level ${S.level}. Soups served: ${S.soups}. Best score: ${best}.`}}else{fresh();grow()}panels();requestAnimationFrame(loop)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,mode}));
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 </script></body></html>

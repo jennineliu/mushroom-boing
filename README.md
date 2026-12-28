@@ -17,9 +17,14 @@ Pip bounces automatically. You steer.
 | Blue | Super spring |
 | Gold | 50 bonus points |
 | Purple | Giggle spores that make you float for a bit |
-| Pink | Very shy, poofs after one bounce |
+| Pink | Very shy, poofs after one bounce and creeps back a few seconds later |
 
 Bounce on all three colours in the soup order for 250 points and a rocket boost. If you fall, a ladybird can rescue you. You start with one and earn another for every two soups.
+
+## Levels
+
+- **Level 1** ends when you pass 10,000 points.
+- **Level 2** carries your score and ladybirds over and keeps going until you fall. The mushrooms are smaller, further apart and more likely to move, and a new ladybird takes three soups instead of two.
 
 ## Run it yourself
 
