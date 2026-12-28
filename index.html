@@ -241,7 +241,7 @@ function showScores(id,label,lastScore){
  $(id).hidden=!rows.length;$(id).innerHTML=rows.map(([l,v])=>`<div>${l}<b>${v}</b></div>`).join('');
 }
 function levelUp(){mode='level';SFX.soup();$('levelscore').textContent=record();panels();$('next').focus()}
-function win(){mode='won';SFX.soup();[1047,1319,1568,2093].forEach((n,i)=>tone(n,n,.3,'triangle',.14,.4+i*.12));$('wonscore').textContent=record();panels();$('enter').focus()}
+function win(){mode='won';P.t=-1.1;P.note=-1;SFX.soup();[1047,1319,1568,2093].forEach((n,i)=>tone(n,n,.3,'triangle',.14,.4+i*.12));$('wonscore').textContent=record();panels();$('enter').focus()}
 function home(){ // quit to the start screen, keeping the score
  keep();fresh();grow();bits=[];words=[];aim=null;mode='start';panels();$('play').focus();
 }
@@ -334,7 +334,21 @@ function draw(){
 }
 
 // ---- Grand prize: the mushroom kingdom party ----
-const BEAT=.44, TUNE=[523,0,659,784,880,784,659,0,587,0,698,880,784,659,587,0]; // two notes per beat, 0 is a rest
+const BEAT=.44, REST=0; // two notes per beat, eight notes per bar
+const TUNE=[523,REST,659,784,880,784,659,784, 880,REST,784,659,523,587,659,REST, 698,REST,880,1047,880,784,698,659, 587,REST,659,698,784,880,988,REST];
+const CHORDS=[[262,330,392],[220,262,330],[175,220,262],[196,247,294]]; // one per bar
+function note(f,len,v,type='triangle'){ // held at full volume, unlike the quick blips from tone()
+ if(!sound||!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
+ o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.setValueAtTime(v,t+len*.7);g.gain.linearRampToValueAtTime(0,t+len);
+ o.connect(g).connect(AC.destination);o.start(t);o.stop(t+len);
+}
+function music(){ // plays on the invitation and at the party, in time with the dancing
+ const n=Math.floor(P.t/BEAT*2);if(n<0||n==P.note)return;P.note=n;
+ const f=TUNE[n%TUNE.length],chord=CHORDS[Math.floor(n/8)%4];
+ if(f)note(f,BEAT*.48,.2);
+ if(n%2)chord.forEach(h=>note(h,BEAT*.3,.06));
+ else{note(chord[n%4?2:0],BEAT*.45,.16);tone(150,50,.12,'sine',.2)}
+}
 const P={t:0,next:.6,note:-1,rockets:[],sparks:[]};
 const stage=()=>{const rx=clamp(VW*.38,165,330);return{x:VW/2,y:VH*.68,rx,ry:rx*.36+20}};
 function dancers(){
@@ -355,8 +369,7 @@ function partyStep(dt){
  P.rockets=P.rockets.filter(q=>!q.done);
  for(const b of P.sparks){const d=1-1.5*dt;b.vx*=d;b.vy=b.vy*d+70*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.l-=dt*.75}
  P.sparks=P.sparks.filter(b=>b.l>0);
- const n=Math.floor(P.t/BEAT*2);
- if(n!=P.note){P.note=n;const f=TUNE[n%TUNE.length];if(f)tone(f,f,.17,'triangle',.07);if(n%4==0)tone(131,120,.2,'sine',.1)}
+ music();
 }
 function tower(x,base,w,h,cap,dark){
  c.fillStyle='#f3dcc0';c.fillRect(x-w/2,base-h,w,h);c.fillStyle='#cfa9a4';c.fillRect(x+w*.18,base-h,w*.32,h);
@@ -419,12 +432,14 @@ cv.onpointerdown=e=>{if(mode=='party'){const y=e.clientY/innerHeight*VH;launch(e
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;pause(true)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause(true);keep()}});
 addEventListener('pagehide',keep);
+addEventListener('pointerup',wake,true); // browsers can put sound to sleep; any tap wakes it
 addEventListener('resize',size);
 let then=0,acc=0;
 function loop(now){
  const dt=Math.min(.05,(now-then)/1000||0);then=now;
  if(mode=='play'){acc+=dt;while(acc>=1/120&&mode=='play'){step(1/120);acc-=1/120}$('score').textContent=score()}
  if(mode=='party')partyStep(dt);
+ if(mode=='won'){P.t+=dt;music()}
  if(mode=='won'&&!calm&&Math.random()<dt*45)bits.push({x:rnd(-OX,PW+OX),y:S.cam-10,vx:rnd(-50,50),vy:rnd(150,300),r:rnd(5,10),c:KINDS[pick(NAMES)].cap,l:2.6});
  if(mode!='paused'&&mode!='quitting')effects(dt);
  if(mode=='start'&&!calm)S.t+=dt;
