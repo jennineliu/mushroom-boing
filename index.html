@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Boing forest</title>
-<meta name="claude:search" content="Boing forest is an arcade jumping game about a frog who climbs a forest by bouncing on coloured mushrooms. Each colour does something different: plain hops, super springs, coins, floaty spores and disappearing caps. Players steer left and right, collect colours to finish soup orders, and chase a best score. Passing 5,000 points ends level 1 and opens a harder level 2 at dusk. Passing 15,000 wins an invitation to the mushroom kingdom, a night party where mushrooms dance around the frog and launch fireworks. Last and best scores are remembered. Cartoon look with a sky that shifts from morning to starry night. Similar to Doodle Jump or an endless vertical platformer.">
+<meta name="claude:search" content="Boing forest is an arcade jumping game about a frog who climbs a forest by bouncing on coloured mushrooms. Each colour does something different: plain hops, super springs, coins, floaty spores and disappearing caps. Players steer left and right, collect colours to finish soup orders, and chase a best score. Passing 5,000 points ends level 1 and opens a harder level 2 at dusk. Passing 10,000 wins an invitation to the mushroom kingdom, a night party where mushrooms dance around the frog and launch fireworks. Last and best scores are remembered. Cartoon look with a sky that shifts from morning to starry night. Similar to Doodle Jump or an endless vertical platformer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&family=Titan+One&display=swap">
 <style>
@@ -65,7 +65,7 @@ small{display:block;margin-top:16px;font-size:14px}
 </div>
 <section class="panel" id="start"><div>
  <h1>Boing forest</h1>
- <p>Steer Pip the frog up the forest. Bounce on all three colours in the soup order for a rocket boost. Pass 5,000 points for level 2, and 15,000 for the grand prize.</p>
+ <p>Steer Pip the frog up the forest. Bounce on all three colours in the soup order for a rocket boost. Pass 5,000 points for level 2, and 10,000 for the grand prize.</p>
  <ul id="guide"></ul>
  <div class="scores" id="startscores" hidden></div>
  <button class="go" id="play">Start hopping</button>
@@ -75,7 +75,7 @@ small{display:block;margin-top:16px;font-size:14px}
 <section class="panel" id="quitting" hidden><div><h2>Leaving already?</h2><p>Your score will be saved, but this run will end.</p><button class="go" id="stay">Keep hopping</button><button class="quiet" data-home>Quit game</button></div></section>
 <section class="panel" id="won" hidden><div><h2>You're invited!</h2><img id="prize" width="190" height="190" alt="A golden mushroom in a crown, popping out of a red envelope"><output id="wonscore">0</output><p>Grand prize! The mushroom kingdom requests the pleasure of Pip's company tonight, for dancing and fireworks.</p><button class="go" id="enter">Enter the kingdom</button><button class="quiet" data-home>Back to start</button></div></section>
 <section id="party" hidden><h2>Welcome to the mushroom kingdom!</h2><p id="partyhint">Tap the sky for more fireworks.</p><div><button class="go" id="replay">Play again</button><button class="quiet" data-home>Back to start</button></div></section>
-<section class="panel" id="level" hidden><div><h2>Level 2!</h2><output id="levelscore">0</output><p>Pip made it through the morning forest. Now it's dusk, and the mushrooms are smaller, further apart and restless. Ladybirds want three soups each now. Pass 15,000 points to win the grand prize.</p><button class="go" id="next">Hop into level 2</button></div></section>
+<section class="panel" id="level" hidden><div><h2>Level 2!</h2><output id="levelscore">0</output><p>Pip made it through the morning forest. Now it's dusk, and the mushrooms are smaller, further apart and restless. Ladybirds want three soups each now. Pass 10,000 points to win the grand prize.</p><button class="go" id="next">Hop into level 2</button></div></section>
 <section class="panel" id="over" hidden><div><h2 id="quip">Splat!</h2><output id="final">0</output><p id="stats"></p><div class="scores" id="overscores" hidden></div><button class="go" id="again">Hop again</button><button class="quiet" data-home>Back to start</button></div></section>
 <script>
 const $=i=>document.getElementById(i), TAU=Math.PI*2, PW=440;
@@ -93,7 +93,7 @@ const KINDS={
 };
 // ---- Levels: change the finish line or the difficulty here ----
 const GOAL=5000; // pass this score to finish level 1
-const PRIZE=15000; // pass this score to win the grand prize and end the game
+const PRIZE=10000; // pass this score to win the grand prize and end the game
 const LEVELS={
  1:{gap:[78,105],wider:62,size:[82,104],shrink:20,ease:0,move:[30,70],moving:-.03,extra:.5,soupsPerLadybird:2,sky:0},
  2:{gap:[100,125],wider:55,size:[66,82],shrink:12,ease:.4,move:[60,105],moving:.35,extra:.3,soupsPerLadybird:3,sky:2}
