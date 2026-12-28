@@ -9,6 +9,7 @@ A lighthearted jumping game about Pip, a frog who climbs a forest by bouncing on
 Pip bounces automatically. You steer.
 
 - **Keyboard:** arrow keys or A and D to steer, P to pause
+- **Quit:** the exit button at the top right ends the run and saves your score
 - **Touchscreen:** hold where you want Pip to go
 
 | Mushroom | What it does |
@@ -27,8 +28,8 @@ Your last score and best score show on the start and pause screens. The game ove
 
 ## Levels
 
-- **Level 1** ends when you pass 10,000 points.
-- **Level 2** carries your score and ladybirds over and keeps going until you fall. The mushrooms are smaller, further apart and more likely to move, and a new ladybird takes three soups instead of two.
+- **Level 1** ends when you pass 5,000 points.
+- **Level 2** carries your score and ladybirds over and ends when you pass 15,000 points and win the grand prize: an invitation to the mushroom kingdom, where the mushrooms dance around Pip and set off fireworks. The mushrooms are smaller, further apart and more likely to move, and a new ladybird takes three soups instead of two.
 
 ## Run it yourself
 

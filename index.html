@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Boing forest</title>
-<meta name="claude:search" content="Boing forest is an arcade jumping game about a frog who climbs a forest by bouncing on coloured mushrooms. Each colour does something different: plain hops, super springs, coins, floaty spores and disappearing caps. Players steer left and right, collect colours to finish soup orders, and chase a best score. Passing 10,000 points ends level 1 and opens a harder level 2 at dusk. Last and best scores are remembered. Cartoon look with a sky that shifts from morning to starry night. Similar to Doodle Jump or an endless vertical platformer.">
+<meta name="claude:search" content="Boing forest is an arcade jumping game about a frog who climbs a forest by bouncing on coloured mushrooms. Each colour does something different: plain hops, super springs, coins, floaty spores and disappearing caps. Players steer left and right, collect colours to finish soup orders, and chase a best score. Passing 5,000 points ends level 1 and opens a harder level 2 at dusk. Passing 15,000 wins an invitation to the mushroom kingdom, a night party where mushrooms dance around the frog and launch fireworks. Last and best scores are remembered. Cartoon look with a sky that shifts from morning to starry night. Similar to Doodle Jump or an endless vertical platformer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&family=Titan+One&display=swap">
 <style>
@@ -37,8 +37,19 @@ small{display:block;margin-top:16px;font-size:14px}
 .scores[hidden]{display:none}
 .scores div{flex:1;max-width:170px;background:#ffe3b0;border-radius:18px;padding:8px 10px;line-height:1.2}
 .scores b{display:block;font:400 24px "Titan One",Nunito,sans-serif}
-#final,#levelscore{display:block;font-size:64px;line-height:1.1}
-@media(max-width:420px){#order{padding:6px 10px;gap:3px}#order::before{display:none}}
+#party{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:72px 16px 20px;text-align:center;pointer-events:none;color:#fff6c4}
+#party[hidden]{display:none}
+#party h2{color:#fff6c4;font-size:clamp(28px,7vw,46px);text-shadow:0 4px 0 #2a1250}
+#party p{margin:8px 0;text-shadow:0 2px 0 #2a1250}
+#party div{margin-top:auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 8px;background:var(--paper);border-radius:28px;padding:10px 14px 14px;pointer-events:auto}
+#party .quiet{margin:0;padding:6px 12px}
+@media(min-width:700px){#party{padding:22px 84px 20px}#party h2{font-size:38px}}
+#hud.party{justify-content:flex-end}
+#hud.party>:not(.tools),#hud.party #pause,#hud.party #exit{display:none}
+#prize{display:block;margin:6px auto 0;max-width:100%}
+.quiet{display:block;margin:14px auto 0;min-height:44px;padding:6px 20px;border:0;background:none;color:var(--ink);font-size:17px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+#final,#levelscore,#wonscore{display:block;font-size:64px;line-height:1.1}
+@media(max-width:420px){#order{padding:6px 8px;gap:2px}#order::before{display:none}#order img{width:28px;height:28px}#score{font-size:20px;min-width:70px;padding:6px 8px}.tools button{width:40px}}
 @media(max-height:640px){.panel>div{padding:14px 20px}li img{width:36px;height:36px}h1,h2{font-size:34px}}
 @media(prefers-reduced-motion:reduce){#order img{transition:none}}
 </style></head><body>
@@ -49,19 +60,23 @@ small{display:block;margin-top:16px;font-size:14px}
  <div class="tools">
   <button id="mute" class="on" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wave" d="M17 8q3 4 0 8"/><path class="cross" d="M17 10l4 4m0-4l-4 4"/></svg></button>
   <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+ <button id="exit" aria-label="Quit game"><svg viewBox="0 0 24 24"><path d="M10 4H5v16h5M10 12h10M16 8l4 4-4 4"/></svg></button>
  </div>
 </div>
 <section class="panel" id="start"><div>
  <h1>Boing forest</h1>
- <p>Steer Pip the frog up the forest. Bounce on all three colours in the soup order for a rocket boost. Pass 10,000 points to reach level 2.</p>
+ <p>Steer Pip the frog up the forest. Bounce on all three colours in the soup order for a rocket boost. Pass 5,000 points for level 2, and 15,000 for the grand prize.</p>
  <ul id="guide"></ul>
  <div class="scores" id="startscores" hidden></div>
  <button class="go" id="play">Start hopping</button>
  <small>Arrow keys or A and D to steer. On a touchscreen, hold where you want Pip to go.</small>
 </div></section>
-<section class="panel" id="paused" hidden><div><h2>Tea break</h2><p>Pip is hovering politely.</p><div class="scores" id="pausescores" hidden></div><button class="go" id="resume">Keep hopping</button></div></section>
-<section class="panel" id="level" hidden><div><h2>Level 2!</h2><output id="levelscore">0</output><p>Pip made it through the morning forest. Now it's dusk, and the mushrooms are smaller, further apart and restless. Ladybirds want three soups each now.</p><button class="go" id="next">Hop into level 2</button></div></section>
-<section class="panel" id="over" hidden><div><h2 id="quip">Splat!</h2><output id="final">0</output><p id="stats"></p><div class="scores" id="overscores" hidden></div><button class="go" id="again">Hop again</button></div></section>
+<section class="panel" id="paused" hidden><div><h2>Tea break</h2><p>Pip is hovering politely.</p><div class="scores" id="pausescores" hidden></div><button class="go" id="resume">Keep hopping</button><button class="quiet" data-home>Quit game</button></div></section>
+<section class="panel" id="quitting" hidden><div><h2>Leaving already?</h2><p>Your score will be saved, but this run will end.</p><button class="go" id="stay">Keep hopping</button><button class="quiet" data-home>Quit game</button></div></section>
+<section class="panel" id="won" hidden><div><h2>You're invited!</h2><img id="prize" width="190" height="190" alt="A golden mushroom in a crown, popping out of a red envelope"><output id="wonscore">0</output><p>Grand prize! The mushroom kingdom requests the pleasure of Pip's company tonight, for dancing and fireworks.</p><button class="go" id="enter">Enter the kingdom</button><button class="quiet" data-home>Back to start</button></div></section>
+<section id="party" hidden><h2>Welcome to the mushroom kingdom!</h2><p id="partyhint">Tap the sky for more fireworks.</p><div><button class="go" id="replay">Play again</button><button class="quiet" data-home>Back to start</button></div></section>
+<section class="panel" id="level" hidden><div><h2>Level 2!</h2><output id="levelscore">0</output><p>Pip made it through the morning forest. Now it's dusk, and the mushrooms are smaller, further apart and restless. Ladybirds want three soups each now. Pass 15,000 points to win the grand prize.</p><button class="go" id="next">Hop into level 2</button></div></section>
+<section class="panel" id="over" hidden><div><h2 id="quip">Splat!</h2><output id="final">0</output><p id="stats"></p><div class="scores" id="overscores" hidden></div><button class="go" id="again">Hop again</button><button class="quiet" data-home>Back to start</button></div></section>
 <script>
 const $=i=>document.getElementById(i), TAU=Math.PI*2, PW=440;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -77,7 +92,8 @@ const KINDS={
  pink:{cap:'#ff8fc0',dark:'#e0578f',mark:'#ffe1ee',jump:830,name:'Pink',does:'Very shy. Poofs, then creeps back.',say:['Eep!','Poof!','Bye!']}
 };
 // ---- Levels: change the finish line or the difficulty here ----
-const GOAL=10000; // pass this score to finish level 1
+const GOAL=5000; // pass this score to finish level 1
+const PRIZE=15000; // pass this score to win the grand prize and end the game
 const LEVELS={
  1:{gap:[78,105],wider:62,size:[82,104],shrink:20,ease:0,move:[30,70],moving:-.03,extra:.5,soupsPerLadybird:2,sky:0},
  2:{gap:[100,125],wider:55,size:[66,82],shrink:12,ease:.4,move:[60,105],moving:.35,extra:.3,soupsPerLadybird:3,sky:2}
@@ -112,6 +128,19 @@ function mushroom(c,x,y,w,kind,sq=0,t=0,clod=true){ // y is the top of the cap
  c.restore();
  c.strokeStyle='#ffffffb0';c.lineWidth=w*.035;c.beginPath();c.moveTo(-r*.83,h*.5);c.quadraticCurveTo(-r*.7,h*.17,-r*.35,h*.1);c.stroke();
  c.restore();
+}
+KINDS.prize={cap:'#ffc928',dark:'#e39200',mark:'#fff6c4'}; // added after NAMES, so it never grows in the forest
+{
+ const p=document.createElement('canvas');p.width=p.height=380;const x=p.getContext('2d');x.scale(2,2);
+ x.fillStyle='#ffe3b0';for(let i=0;i<12;i++){x.save();x.translate(95,92);x.rotate(i*TAU/12);x.beginPath();x.moveTo(0,0);x.lineTo(-13,-92);x.lineTo(13,-92);x.fill();x.restore()}
+ x.fillStyle='#9c1f35';x.beginPath();x.moveTo(26,134);x.lineTo(95,84);x.lineTo(164,134);x.fill();
+ mushroom(x,95,42,108,'prize',0,1,false);
+ x.fillStyle='#fff6c4';for(const[a,b,q]of[[66,74,9],[95,62,11],[125,76,8]]){x.beginPath();for(let i=0;i<10;i++){const d=i%2?q*.45:q,t=i*Math.PI/5-Math.PI/2;x.lineTo(a+Math.cos(t)*d,b+Math.sin(t)*d)}x.fill()}
+ x.fillStyle='#e8383d';x.beginPath();x.moveTo(72,46);x.lineTo(66,18);x.lineTo(82,30);x.lineTo(95,10);x.lineTo(108,30);x.lineTo(124,18);x.lineTo(118,46);x.quadraticCurveTo(95,38,72,46);x.fill();
+ x.fillStyle='#fff';for(const[a,b]of[[66,18],[95,10],[124,18]]){x.beginPath();x.arc(a,b,4,0,TAU);x.fill()}
+ x.fillStyle='#e8383d';x.fillRect(26,134,138,54);x.fillStyle='#c92a3a';x.beginPath();x.moveTo(26,188);x.lineTo(95,150);x.lineTo(164,188);x.fill();
+ x.fillStyle='#ffc928';x.beginPath();x.arc(95,162,12,0,TAU);x.fill();x.fillStyle='#e39200';x.beginPath();x.arc(95,162,7,0,TAU);x.fill();
+ $('prize').src=p.toDataURL();
 }
 const ICON={};
 for(const n of NAMES){const c=document.createElement('canvas');c.width=c.height=112;const x=c.getContext('2d');mushroom(x,56,4,100,n,0,1,false);ICON[n]=c.toDataURL()}
@@ -199,18 +228,23 @@ function step(dt){
  }
  f.lady=Math.max(0,(f.lady||0)-dt);
  if(mode=='play'&&S.level==1&&score()>GOAL)levelUp();
+ if(mode=='play'&&score()>PRIZE)win();
 }
 function effects(dt){
  for(const b of bits){b.x+=b.vx*dt;b.y+=b.vy*dt;b.vy+=500*dt;b.l-=dt*1.7}bits=bits.filter(b=>b.l>0);
  for(const w of words){w.y-=45*dt;w.l-=dt*(w.big?.6:1.1)}words=words.filter(w=>w.l>0);
 }
 function record(){const s=score();if(s>best){best=s;S.rec=true;try{localStorage.setItem('boing-best',s)}catch{}}last=s;try{localStorage.setItem('boing-last',s)}catch{}return s}
-function keep(){if((mode=='play'||mode=='paused')&&score()>0)record()} // leaving mid-run still counts
+function keep(){if((mode=='play'||mode=='paused'||mode=='quitting')&&score()>0)record()} // leaving mid-run still counts
 function showScores(id,label,lastScore){
  const rows=[[label,lastScore],['Best score',best||null]].filter(([,v])=>v!=null);
  $(id).hidden=!rows.length;$(id).innerHTML=rows.map(([l,v])=>`<div>${l}<b>${v}</b></div>`).join('');
 }
 function levelUp(){mode='level';SFX.soup();$('levelscore').textContent=record();panels();$('next').focus()}
+function win(){mode='won';SFX.soup();[1047,1319,1568,2093].forEach((n,i)=>tone(n,n,.3,'triangle',.14,.4+i*.12));$('wonscore').textContent=record();panels();$('enter').focus()}
+function home(){ // quit to the start screen, keeping the score
+ keep();fresh();grow();bits=[];words=[];aim=null;mode='start';panels();$('play').focus();
+}
 function levelTwo(){
  const{soups,lifts,rec,prev}=S,points=score();
  begin(2);Object.assign(S,{soups,lifts,rec,prev,bonus:points}); // score and ladybirds carry over
@@ -266,6 +300,7 @@ function trunk(x,dir){
   c.fillStyle='#4fae4a';c.beginPath();c.ellipse(L+(dir>0?w:0),y+20,20,34,0,0,TAU);c.fill();}
 }
 function draw(){
+ if(mode=='party')return drawParty();
  c.setTransform(Z,0,0,Z,0,0);
  const p=clamp(LEVELS[S.level].sky+S.high/3200,0,3.999),i=Math.floor(p),t=p-i,g=c.createLinearGradient(0,0,0,VH);
  g.addColorStop(0,mix(SKY[i][0],SKY[i+1][0],t));g.addColorStop(1,mix(SKY[i][1],SKY[i+1][1],t));c.fillStyle=g;c.fillRect(0,0,VW,VH);
@@ -298,19 +333,89 @@ function draw(){
  if(mode!='start'){c.font='20px "Titan One",sans-serif';c.textAlign='right';c.lineJoin='round';c.lineWidth=6;c.strokeStyle='#3b1d3f';c.fillStyle='#fff';const l='Level '+S.level;c.strokeText(l,OX+PW-14,VH-18);c.fillText(l,OX+PW-14,VH-18)}
 }
 
+// ---- Grand prize: the mushroom kingdom party ----
+const BEAT=.44, TUNE=[523,0,659,784,880,784,659,0,587,0,698,880,784,659,587,0]; // two notes per beat, 0 is a rest
+const P={t:0,next:.6,note:-1,rockets:[],sparks:[]};
+const stage=()=>{const rx=clamp(VW*.38,165,330);return{x:VW/2,y:VH*.68,rx,ry:rx*.36+20}};
+function dancers(){
+ const g=stage();return Array.from({length:10},(_,i)=>{
+  const a=P.t*(calm?.15:.5)+i*TAU/10,z=Math.sin(a),w=(VW>700?92:74)*(1+z*.17);
+  return{k:NAMES[i%5],z,w,x:g.x+Math.cos(a)*g.rx,foot:g.y+z*g.ry,hop:Math.abs(Math.sin((P.t/BEAT+i%2*.5)*Math.PI))*(calm?5:24),sway:calm?0:Math.sin((P.t/BEAT/2+i*.5)*Math.PI)*.16}});
+}
+function launch(x,y,to,col){P.rockets.push({x,y,to,vx:rnd(-25,25),c:col});tone(380,1000,.35,'sine',.03)}
+function burst(q){
+ const n=calm?14:44,v=rnd(130,210),c2=KINDS[pick(NAMES)].cap;
+ for(let i=0;i<n;i++){const a=i/n*TAU,u=v*(i%3?1:.55);P.sparks.push({x:q.x,y:q.y,vx:Math.cos(a)*u,vy:Math.sin(a)*u,l:1,c:i%3?q.c:c2})}
+ tone(170,45,.3,'triangle',.09);
+}
+function partyStep(dt){
+ P.t+=dt;P.next-=dt;
+ if(P.next<=0){P.next=calm?2.4:rnd(.35,.8);const d=pick(dancers());launch(d.x,d.foot-d.w-d.hop,VH*rnd(.12,.36),KINDS[d.k].cap)} // a dancer sets one off
+ for(const q of P.rockets){q.x+=q.vx*dt;q.y-=VH*.62*dt;if(q.y<=q.to){burst(q);q.done=true}}
+ P.rockets=P.rockets.filter(q=>!q.done);
+ for(const b of P.sparks){const d=1-1.5*dt;b.vx*=d;b.vy=b.vy*d+70*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.l-=dt*.75}
+ P.sparks=P.sparks.filter(b=>b.l>0);
+ const n=Math.floor(P.t/BEAT*2);
+ if(n!=P.note){P.note=n;const f=TUNE[n%TUNE.length];if(f)tone(f,f,.17,'triangle',.07);if(n%4==0)tone(131,120,.2,'sine',.1)}
+}
+function tower(x,base,w,h,cap,dark){
+ c.fillStyle='#f3dcc0';c.fillRect(x-w/2,base-h,w,h);c.fillStyle='#cfa9a4';c.fillRect(x+w*.18,base-h,w*.32,h);
+ c.fillStyle='#ffd65c';for(let y=base-h+w*.55;y<base-w*.5;y+=w*.95){c.beginPath();c.arc(x-w*.1,y,w*.13,Math.PI,0);c.rect(x-w*.23,y,w*.26,w*.2);c.fill()}
+ const y=base-h+w*.12,r=w*.95;c.save();c.beginPath();c.moveTo(x-r,y);c.bezierCurveTo(x-r*.9,y-r*1.25,x+r*.9,y-r*1.25,x+r,y);c.quadraticCurveTo(x,y+r*.22,x-r,y);c.fillStyle=cap;c.fill();c.clip();
+ c.fillStyle=dark;c.beginPath();c.moveTo(x+r*.45,y-r*1.2);c.quadraticCurveTo(x+r*.5,y-r*.2,x-r,y);c.lineTo(x+r,y+r);c.lineTo(x+r,y-r);c.fill();
+ c.fillStyle='#fff6dc';for(const[a,b,q]of[[-.5,-.35,.13],[-.05,-.62,.16],[.42,-.38,.12]]){c.beginPath();c.arc(x+a*r,y+b*r,q*r,0,TAU);c.fill()}c.restore();
+ const top=y-r*.93;c.strokeStyle='#f3dcc0';c.lineWidth=3;c.beginPath();c.moveTo(x,top);c.lineTo(x,top-30);c.stroke();
+ const f=calm?0:Math.sin(P.t*4+x)*3;c.fillStyle='#ffc928';c.beginPath();c.moveTo(x,top-30);c.lineTo(x+24,top-22+f);c.lineTo(x,top-13);c.fill();
+}
+function drawParty(){
+ c.setTransform(Z,0,0,Z,0,0);const g=stage(),title=$('partyhint').getBoundingClientRect().bottom*VH/innerHeight;
+ const k=clamp((g.y-g.ry-title-20)/375,.35,VW>700?1:.62); // keep the castle below the title
+ const sky=c.createLinearGradient(0,0,0,VH*.7);sky.addColorStop(0,'#1f1450');sky.addColorStop(1,'#8d3f96');c.fillStyle=sky;c.fillRect(0,0,VW,VH);
+ c.fillStyle='#fff8d8';for(let i=0;i<70;i++){c.globalAlpha=.35+i%4*.18;c.beginPath();c.arc(i*197.3%VW,i*131.7%(VH*.6),1+i%3*.7,0,TAU);c.fill()}c.globalAlpha=1;
+ // fireworks sit behind the castle
+ c.lineCap='round';
+ for(const q of P.rockets){c.strokeStyle=q.c;c.lineWidth=4;c.beginPath();c.moveTo(q.x,q.y);c.lineTo(q.x-q.vx*.08,q.y+34);c.stroke()}
+ for(const b of P.sparks){c.globalAlpha=clamp(b.l*1.3,0,1);c.strokeStyle=b.c;c.lineWidth=5*b.l+1;c.beginPath();c.moveTo(b.x,b.y);c.lineTo(b.x-b.vx*.09,b.y-b.vy*.09);c.stroke()}
+ c.globalAlpha=1;
+ const h=g.y-g.ry-10; // horizon
+ c.fillStyle='#4b2a78';c.beginPath();c.moveTo(0,h-30);c.quadraticCurveTo(VW*.25,h-110,VW*.5,h-40);c.quadraticCurveTo(VW*.78,h-120,VW,h-30);c.lineTo(VW,VH);c.lineTo(0,VH);c.fill();
+ const R=['#e8383d','#b01f3c'],B=['#2f86ea','#1b55b8'],G=['#9b4fe0','#6a2bb0'];
+ for(const[a,w,t,q]of[[-250,64,150,B],[250,64,150,B],[-140,76,205,G],[140,76,205,G]])tower(g.x+a*k,h+30,w*k,t*k,...q);
+ c.fillStyle='#e2c3b0';c.fillRect(g.x-250*k,h-55*k,500*k,55*k+30);
+ tower(g.x,h+30,118*k,265*k,...R);
+ c.fillStyle='#5a2348';c.beginPath();c.arc(g.x,h-24*k,30*k,Math.PI,0);c.rect(g.x-30*k,h-24*k,60*k,80);c.fill();
+ c.fillStyle='#3a7d5c';c.beginPath();c.moveTo(0,h+20);c.quadraticCurveTo(g.x,h-14,VW,h+20);c.lineTo(VW,VH);c.lineTo(0,VH);c.fill();
+ c.fillStyle='#4f9a68';c.beginPath();c.ellipse(g.x,g.y+4,g.rx+70,g.ry+42,0,0,TAU);c.fill();
+ const all=dancers().sort((a,b)=>a.z-b.z);
+ const dance=d=>{c.fillStyle='#1d4a4455';c.beginPath();c.ellipse(d.x,d.foot,d.w*(.36-d.hop*.004),d.w*.09,0,0,TAU);c.fill();
+  c.save();c.translate(d.x,d.foot-d.hop);c.rotate(d.sway);mushroom(c,0,-d.w*.99,d.w,d.k,d.hop<4&&!calm?.25:0,P.t+d.w,false);c.restore()};
+ all.filter(d=>d.z<0).forEach(dance);
+ // Pip, guest of honour
+ const u=(P.t/BEAT/2)%1,hop=calm?4:Math.sin(u*Math.PI)*46,vy=calm?-60:-Math.cos(u*Math.PI)*400,z=VW>700?1.75:1.35;
+ c.fillStyle='#1d4a4455';c.beginPath();c.ellipse(g.x,g.y,44-hop*.3,11,0,0,TAU);c.fill();
+ c.save();c.translate(g.x,g.y-hop);c.scale(z,z);frog({x:0,y:0,vx:0,vy,sq:0,spin:0,float:0,lady:0,face:Math.floor(P.t/BEAT/4)%2?-1:1});
+ const y=-22-28*(1+Math.abs(vy)/2600);c.fillStyle='#ffc928';c.beginPath();c.moveTo(-13,y);c.lineTo(-17,y-18);c.lineTo(-7,y-10);c.lineTo(0,y-22);c.lineTo(7,y-10);c.lineTo(17,y-18);c.lineTo(13,y);c.fill();c.fillStyle='#e8383d';for(const a of[-17,17]){c.beginPath();c.arc(a,y-18,2.6,0,TAU);c.fill()}c.beginPath();c.arc(0,y-22,2.6,0,TAU);c.fill();c.restore();
+ all.filter(d=>d.z>=0).forEach(dance);
+}
+function enter(){wake();mode='party';Object.assign(P,{t:0,next:.6,note:-1,rockets:[],sparks:[]});bits=[];words=[];panels();$('replay').focus()}
+
 // ---- Screens and input ----
 function showOrder(){$('order').innerHTML=S.order.map(o=>`<img src="${ICON[o.k]}" class="${o.got?'got':''}" alt="${KINDS[o.k].name}${o.got?', done':''}">`).join('')}
-function panels(){showScores('startscores','Last score',last);showScores('pausescores','Last score',S.prev);showScores('overscores','Previous score',S.prev);$('start').hidden=mode!='start';$('paused').hidden=mode!='paused';$('over').hidden=mode!='over';$('level').hidden=mode!='level';$('hud').hidden=mode=='start'}
+function panels(){showScores('startscores','Last score',last);showScores('pausescores','Last score',S.prev);showScores('overscores','Previous score',S.prev);$('start').hidden=mode!='start';$('paused').hidden=mode!='paused';$('over').hidden=mode!='over';for(const m of['level','quitting','won','party'])$(m).hidden=mode!=m;$('hud').hidden=mode=='start';$('hud').className=mode=='party'?'party':''}
 function wake(){try{AC??=new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch{}}
 function begin(level=1){wake();fresh(level);bits=[];words=[];aim=null;grow();mode='play';showOrder();panels();document.activeElement?.blur();shout(level>1?'Level 2!':'Fill the soup order!',PW/2,-330,true)}
 function pause(on){if(on&&mode=='play'){mode='paused';panels();$('resume').focus()}else if(!on&&mode=='paused'){wake();mode='play';panels();document.activeElement?.blur()}}
-$('play').onclick=$('again').onclick=()=>begin();$('next').onclick=levelTwo;$('resume').onclick=()=>pause(false);$('pause').onclick=()=>pause(mode=='play');
+$('enter').onclick=enter;
+$('exit').onclick=()=>{if(mode=='play'||mode=='paused'){mode='quitting';panels();$('stay').focus()}};
+$('stay').onclick=()=>{mode='paused';pause(false)};
+document.querySelectorAll('[data-home]').forEach(b=>b.onclick=home);
+$('play').onclick=$('again').onclick=$('replay').onclick=()=>begin();$('next').onclick=levelTwo;$('resume').onclick=()=>pause(false);$('pause').onclick=()=>pause(mode=='play');
 $('mute').onclick=()=>{sound=!sound;$('mute').className=sound?'on':'off';$('mute').setAttribute('aria-pressed',!sound);$('mute').blur()};
 const key=e=>e.key.length==1?e.key.toLowerCase():e.key;
-addEventListener('keydown',e=>{const k=key(e);keys[k]=true;if(k.startsWith('Arrow')&&mode=='play')e.preventDefault();if((k=='p'||k=='Escape')&&!e.repeat)pause(mode=='play')});
+addEventListener('keydown',e=>{const k=key(e);keys[k]=true;if(k.startsWith('Arrow')&&mode=='play')e.preventDefault();if((k=='p'||k=='Escape')&&!e.repeat){if(mode=='quitting')mode='paused';pause(mode=='play')}});
 addEventListener('keyup',e=>{keys[key(e)]=false});
 const point=e=>{aim=e.clientX/innerWidth*VW-OX};
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);point(e)};cv.onpointermove=e=>{if(aim!==null)point(e)};cv.onpointerup=cv.onpointercancel=()=>{aim=null};
+cv.onpointerdown=e=>{if(mode=='party'){const y=e.clientY/innerHeight*VH;launch(e.clientX/innerWidth*VW,Math.max(y,VH*.6),Math.min(y,VH*.55),KINDS[pick(NAMES)].cap);return}cv.setPointerCapture(e.pointerId);point(e)};cv.onpointermove=e=>{if(aim!==null)point(e)};cv.onpointerup=cv.onpointercancel=()=>{aim=null};
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;pause(true)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause(true);keep()}});
 addEventListener('pagehide',keep);
@@ -319,11 +424,13 @@ let then=0,acc=0;
 function loop(now){
  const dt=Math.min(.05,(now-then)/1000||0);then=now;
  if(mode=='play'){acc+=dt;while(acc>=1/120&&mode=='play'){step(1/120);acc-=1/120}$('score').textContent=score()}
- if(mode!='paused')effects(dt);
+ if(mode=='party')partyStep(dt);
+ if(mode=='won'&&!calm&&Math.random()<dt*45)bits.push({x:rnd(-OX,PW+OX),y:S.cam-10,vx:rnd(-50,50),vy:rnd(150,300),r:rnd(5,10),c:KINDS[pick(NAMES)].cap,l:2.6});
+ if(mode!='paused'&&mode!='quitting')effects(dt);
  if(mode=='start'&&!calm)S.t+=dt;
  draw();requestAnimationFrame(loop);
 }
-function boot(d){size();if(d?.S){S=d.S;S.level??=1;mode=d.mode=='play'?'paused':d.mode;showOrder();$('score').textContent=score();$('levelscore').textContent=score();if(mode=='over'){$('final').textContent=score();$('stats').textContent=`You reached level ${S.level}. Soups served: ${S.soups}.`}}else{fresh();grow()}panels();requestAnimationFrame(loop)}
+function boot(d){size();if(d?.S){S=d.S;S.level??=1;mode=d.mode=='play'||d.mode=='quitting'?'paused':d.mode;showOrder();$('score').textContent=score();$('levelscore').textContent=$('wonscore').textContent=score();if(mode=='over'){$('final').textContent=score();$('stats').textContent=`You reached level ${S.level}. Soups served: ${S.soups}.`}}else{fresh();grow()}panels();requestAnimationFrame(loop)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,mode}));
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 </script></body></html>
