@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Boing forest</title>
-<meta name="claude:search" content="Boing forest is an arcade jumping game about a frog who climbs a forest by bouncing on coloured mushrooms. Each colour does something different: plain hops, super springs, coins, floaty spores and disappearing caps. Players steer left and right, collect colours to finish soup orders, and chase a best score. Passing 5,000 points ends level 1 and opens a harder level 2 at dusk. Passing 10,000 wins an invitation to the mushroom kingdom, a night party where mushrooms dance around the frog and launch fireworks. Last and best scores are remembered. Cartoon look with a sky that shifts from morning to starry night. Similar to Doodle Jump or an endless vertical platformer.">
+<meta name="claude:search" content="Boing forest is an arcade jumping game about a frog who climbs a forest by bouncing on coloured mushrooms. Each colour does something different: plain hops, super springs, coins, floaty spores and disappearing caps. Players steer left and right, collect colours to finish soup orders, and chase a best score. Passing 5,000 points ends level 1 and opens a harder level 2 at dusk. Passing 10,000 wins an invitation to the mushroom kingdom, a night party where mushrooms dance around the frog and launch fireworks. Last and best scores are remembered. Cartoon look with scenery that changes every 3,000 points: morning forest, autumn woods, firefly grove and winter night. Similar to Doodle Jump or an endless vertical platformer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&family=Titan+One&display=swap">
 <style>
@@ -93,10 +93,11 @@ const KINDS={
 };
 // ---- Levels: change the finish line or the difficulty here ----
 const GOAL=5000; // pass this score to finish level 1
+const SCENE=3000; // the scenery changes each time the score passes another one of these
 const PRIZE=10000; // pass this score to win the grand prize and end the game
 const LEVELS={
- 1:{gap:[78,105],wider:62,size:[82,104],shrink:20,ease:0,move:[30,70],moving:-.03,extra:.5,soupsPerLadybird:2,sky:0},
- 2:{gap:[100,125],wider:55,size:[66,82],shrink:12,ease:.4,move:[60,105],moving:.35,extra:.3,soupsPerLadybird:3,sky:2}
+ 1:{gap:[78,105],wider:62,size:[82,104],shrink:20,ease:0,move:[30,70],moving:-.03,extra:.5,soupsPerLadybird:2},
+ 2:{gap:[100,125],wider:55,size:[66,82],shrink:12,ease:.4,move:[60,105],moving:.35,extra:.3,soupsPerLadybird:3}
 };
 const NAMES=Object.keys(KINDS);
 
@@ -151,7 +152,7 @@ let S,mode='start',best=0,last=null,sound=true; // last is null until a run has 
 try{best=+localStorage.getItem('boing-best')||0;const l=localStorage.getItem('boing-last');if(l!==null)last=+l||0}catch{}
 const newOrder=()=>[0,0,0].map(()=>({k:pick(NAMES),got:false}));
 function fresh(level=1){
- S={level,prev:last,f:{x:PW/2,y:-120,vx:0,vy:-830,sq:0,face:1,float:0,rocket:0,spin:0},m:[],top:0,cam:-560,high:0,bonus:0,soups:0,lifts:1,order:newOrder(),t:0,seen:0};
+ S={level,prev:last,f:{x:PW/2,y:-120,vx:0,vy:-830,sq:0,face:1,float:0,rocket:0,spin:0},m:[],top:0,cam:-560,high:0,bonus:0,soups:0,lifts:1,order:newOrder(),t:0,seen:0,scene:0,look:0};
  S.m.push({x:PW/2,y:0,w:130,k:'red',sq:0,mv:0,ph:0,gone:0});
 }
 function grow(){
@@ -227,6 +228,8 @@ function step(dt){
   else finish();
  }
  f.lady=Math.max(0,(f.lady||0)-dt);
+ const at=sceneAt(score());if(at>S.scene){S.scene=at;shout(SCENES[at].name,PW/2,S.cam+VH*.3,true)}
+ S.look+=(S.scene-S.look)*Math.min(1,dt*1.3); // fade into the new scene over a few seconds
  if(mode=='play'&&S.level==1&&score()>GOAL)levelUp();
  if(mode=='play'&&score()>PRIZE)win();
 }
@@ -246,8 +249,8 @@ function home(){ // quit to the start screen, keeping the score
  keep();fresh();grow();bits=[];words=[];aim=null;mode='start';panels();$('play').focus();
 }
 function levelTwo(){
- const{soups,lifts,rec,prev}=S,points=score();
- begin(2);Object.assign(S,{soups,lifts,rec,prev,bonus:points}); // score and ladybirds carry over
+ const{soups,lifts,rec,prev,scene,look}=S,points=score();
+ begin(2);Object.assign(S,{soups,lifts,rec,prev,scene,look,bonus:points}); // score, ladybirds and scenery carry over
 }
 function finish(){
  mode='over';SFX.fall();const s=record(),rec=S.rec;
@@ -258,7 +261,19 @@ function finish(){
 // ---- Drawing ----
 const cv=$('game'),c=cv.getContext('2d');let VW,VH,Z,OX;
 function size(){const d=Math.min(devicePixelRatio||1,2),w=innerWidth||400,h=innerHeight||700;cv.width=w*d;cv.height=h*d;Z=Math.min(h/760,w/PW);VW=w/Z;VH=h/Z;OX=(VW-PW)/2;Z*=d}
-const SKY=[['#6cc9e8','#fff0b8'],['#4fb4ea','#c9f2ee'],['#ff9a8a','#ffe0a0'],['#8d4aa8','#ff9d9d'],['#1f1b58','#6d3f9c']].map(p=>p.map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))));
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const SCENES=[ // one per 3,000 points: sky top and bottom, sun, two ground colours, leaves on the trees, giant mushrooms behind
+ {name:'Morning forest',colours:['#6cc9e8','#fff0b8','#fff6cf','#3f9a4a','#2f7d46','#4fae4a','#f0686c','#5f9ff0','#ffcf57','#b27aec','#ff9ec8'],sun:.2},
+ {name:'Autumn woods!',colours:['#ff9a8a','#ffe0a0','#fff1b0','#c98236','#a35f2e','#e39a2d','#e2663c','#d98a2b','#ffc14d','#b5503f','#f09a5a'],sun:.36},
+ {name:'Firefly grove!',colours:['#6b3f9c','#f58fa6','#ffd9a8','#4d6f8f','#3a5478','#2f8580','#7d5fe0','#3fb8b0','#e07ad0','#5a78e8','#8fe0c0'],sun:.5},
+ {name:'Winter night!',colours:['#171a50','#3f6fa8','#fdf3d0','#c9def2','#9dbbe0','#e4f2ff','#8fb4f0','#b9d8ff','#a99cf0','#7fd0e8','#e0ecff'],sun:.2}
+].map(q=>({...q,colours:q.colours.map(rgb)}));
+const LAST=SCENES.length-1;
+const sceneAt=n=>Math.min(LAST,Math.floor(n/SCENE));
+const blend=f=>{const i=Math.min(LAST-1,Math.floor(S.look)),t=S.look-i,a=f(SCENES[i]),b=f(SCENES[i+1]);return a.map?a.map((v,q)=>v+(b[q]-v)*t):a+(b-a)*t};
+const tint=n=>blend(q=>q.colours[n]);
+const showing=k=>{const d=S.look-k;return clamp(1-Math.abs(d),0,1)}; // how much of scene k is on screen, 0 to 1
+const css=a=>`rgb(${a.map(Math.round)})`;
 const mix=(a,b,t)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t))})`;
 function far(x,base,s,cap,stem,soil){ // big background mushroom on its own floating island
  c.fillStyle=soil;c.beginPath();c.ellipse(x,base,s*.42,s*.24,0,0,Math.PI);c.fill();
@@ -297,31 +312,51 @@ function trunk(x,dir){
  for(let i=Math.floor(o/170);i<(o+VH)/170+1;i++){const y=i*170-o+(dir>0?0:80);
   c.strokeStyle='#5a2f2a';c.lineWidth=4;c.beginPath();c.ellipse(L+w*.42,y,10,16,0,0,TAU);c.stroke();
   c.fillStyle=i%2?'#ffb03b':'#ff7b54';c.beginPath();c.ellipse(dir>0?x:x,y+70,24,11,0,dir>0?Math.PI*1.5:Math.PI*.5,dir>0?Math.PI*.5:Math.PI*1.5);c.fill();
-  c.fillStyle='#4fae4a';c.beginPath();c.ellipse(L+(dir>0?w:0),y+20,20,34,0,0,TAU);c.fill();}
+  c.fillStyle=css(tint(5));c.beginPath();c.ellipse(L+(dir>0?w:0),y+20,20,34,0,0,TAU);c.fill();}
+}
+// Small things in the air behind the mushrooms: autumn leaves, fireflies or snow
+function drifting(cam){
+ const T=calm?0:S.t,H=VH+60,W=VW+60,wrap=(v,m)=>((v%m)+m)%m;
+ const leaves=showing(1),flies=showing(2),snow=showing(3);
+ if(leaves)for(let s=0;s<20;s++){
+  c.save();c.globalAlpha=leaves*.8;c.translate(wrap(s*211.7+Math.sin(T*.9+s)*34+T*12,W)-30,wrap(s*157.3+T*(32+s%4*11)-cam*.3,H)-30);c.rotate(s+Math.sin(T*1.3+s)*.9);
+  c.fillStyle=['#d9542b','#f0a02c','#b8472f','#c97a1e'][s%4];c.beginPath();c.moveTo(-11,0);c.quadraticCurveTo(0,-9,11,0);c.quadraticCurveTo(0,9,-11,0);c.fill();c.restore()}
+ if(flies)for(let s=0;s<26;s++){
+  const x=wrap(s*193.1+Math.sin(T*.6+s*2)*40,W)-30,y=wrap(s*141.9+Math.cos(T*.5+s)*30-cam*.25,H)-30,a=flies*(.55+.45*Math.sin(T*2+s*1.7));
+  c.fillStyle='#fff27a';c.globalAlpha=a*.25;c.beginPath();c.arc(x,y,11,0,TAU);c.fill();c.globalAlpha=a;c.beginPath();c.arc(x,y,3.2,0,TAU);c.fill()}
+ if(snow){c.fillStyle='#fff';for(let s=0;s<60;s++){c.globalAlpha=snow*(.45+s%3*.2);c.beginPath();c.arc(wrap(s*127.7+Math.sin(T*.7+s)*22,W)-30,wrap(s*89.3+T*(28+s%5*9)-cam*.35,H)-30,1.8+s%3*.9,0,TAU);c.fill()}}
+ c.globalAlpha=1;
+}
+function aurora(a){ // soft ribbons of light in the winter sky
+ if(!a)return;const T=calm?0:S.t;
+ for(const[y,col,ph]of[[.16,'110,240,190',0],[.3,'150,150,255',2]]){
+  c.beginPath();for(let x=-60;x<=VW+60;x+=30)c.lineTo(x,VH*y+Math.sin(x*.008+T*.25+ph)*34);
+  c.strokeStyle=`rgba(${col},${a*.035})`;for(let w=12;w>0;w--){c.lineWidth=VH*.018*w;c.stroke()}} // many faint strokes make a soft edge
 }
 function draw(){
  if(mode=='party')return drawParty();
  c.setTransform(Z,0,0,Z,0,0);
- const p=clamp(LEVELS[S.level].sky+S.high/3200,0,3.999),i=Math.floor(p),t=p-i,g=c.createLinearGradient(0,0,0,VH);
- g.addColorStop(0,mix(SKY[i][0],SKY[i+1][0],t));g.addColorStop(1,mix(SKY[i][1],SKY[i+1][1],t));c.fillStyle=g;c.fillRect(0,0,VW,VH);
- const cam=S.cam, night=clamp((p-2.5)/1.3,0,1);
+ const g=c.createLinearGradient(0,0,0,VH),top=tint(0),low=tint(1);
+ g.addColorStop(0,css(top));g.addColorStop(1,css(low));c.fillStyle=g;c.fillRect(0,0,VW,VH);
+ const cam=S.cam, night=clamp((S.look-1.6)/1.4,0,1);
  if(night){c.fillStyle='#fff8d8';c.globalAlpha=night;for(let s=0;s<70;s++){c.beginPath();c.arc(s*197.3%VW,(s*131.7-cam*.03)%VH,1+s%3*.7,0,TAU);c.fill()}c.globalAlpha=1}
  // sun turning to moon
- c.fillStyle=night>.5?'#fdf3d0':'#fff6cf';c.beginPath();c.arc(VW*.76,VH*.2,VH*.075,0,TAU);c.fill();
+ c.fillStyle=css(tint(2));c.beginPath();c.arc(VW*.76,VH*blend(q=>q.sun),VH*.075,0,TAU);c.fill();
+ aurora(showing(3));
  // clouds
  c.fillStyle=night>.4?'#ffffff30':'#ffffffa8';
  for(let s=0;s<7;s++){const y=((s*173-cam*.12)%(VH+160)+VH+160)%(VH+160)-80,x=(s*317+S.t*(calm?0:6+s))%(VW+240)-120;c.beginPath();c.ellipse(x,y,62,17,0,0,TAU);c.ellipse(x-16,y-14,27,21,0,0,TAU);c.ellipse(x+20,y-10,22,16,0,0,TAU);c.fill()}
  // giant background mushrooms, repeating as you climb
- const hex=h=>[1,3,5].map(q=>parseInt(h.slice(q,q+2),16)),air=SKY[i][0].map((v,q)=>{const a=(v+SKY[i][1][q])/2,b=(SKY[i+1][0][q]+SKY[i+1][1][q])/2;return a+(b-a)*t});
- const caps=['#f0686c','#5f9ff0','#ffcf57','#b27aec','#ff9ec8'];
+ const air=top.map((v,q)=>(v+low[q])/2),stem=rgb('#fff1d6'),gill=rgb('#7a4a35');
  for(const[par,s0,al]of[[.2,110,.28],[.4,200,.5]]){
   const gap=par<.3?190:400,off=-cam*par,a=al*(1-night*.35);
   for(let j=Math.floor((-off-80)/gap);j<(VH-off+420)/gap;j++){const n=Math.abs(j*7+(par>.3?3:0));
-   far((n*.381+.1)%1*VW,j*gap+off,s0*(.8+n%3*.2),mix(air,hex(caps[n%5]),a),mix(air,hex('#fff1d6'),a),mix(air,hex('#7a4a35'),a))}}
+   far((n*.381+.1)%1*VW,j*gap+off,s0*(.8+n%3*.2),mix(air,tint(6+n%5),a),mix(air,stem,a),mix(air,gill,a))}}
+ drifting(cam);
  if(VW>PW+20){trunk(OX,-1);trunk(OX+PW,1)}
  c.save();c.translate(OX,-cam);
  // ground
- if(cam+VH>40){c.fillStyle=S.level>1?'#4d6f8f':'#3f9a4a';c.beginPath();c.moveTo(-OX,170);c.quadraticCurveTo(PW/2,70,PW+OX,170);c.lineTo(PW+OX,900);c.lineTo(-OX,900);c.fill();c.fillStyle=S.level>1?'#3a5478':'#2f7d46';c.beginPath();c.moveTo(-OX,230);c.quadraticCurveTo(PW*.4,150,PW+OX,250);c.lineTo(PW+OX,900);c.lineTo(-OX,900);c.fill()}
+ if(cam+VH>40){c.fillStyle=css(tint(3));c.beginPath();c.moveTo(-OX,170);c.quadraticCurveTo(PW/2,70,PW+OX,170);c.lineTo(PW+OX,900);c.lineTo(-OX,900);c.fill();c.fillStyle=css(tint(4));c.beginPath();c.moveTo(-OX,230);c.quadraticCurveTo(PW*.4,150,PW+OX,250);c.lineTo(PW+OX,900);c.lineTo(-OX,900);c.fill()}
  for(const m of S.m){if(m.gone>=1||m.y>cam+VH+20||m.y<cam-150)continue;c.globalAlpha=clamp(1-m.gone,0,1);mushroom(c,m.x,m.y,m.w*(1+m.gone*.4),m.k,Math.sin(m.sq*9)*m.sq*.6+m.sq*.2,S.t)}
  c.globalAlpha=1;
  for(const b of bits){c.globalAlpha=clamp(b.l,0,1);c.fillStyle=b.c;c.beginPath();c.arc(b.x,b.y,b.r*(.5+b.l/2),0,TAU);c.fill()}
@@ -445,7 +480,7 @@ function loop(now){
  if(mode=='start'&&!calm)S.t+=dt;
  draw();requestAnimationFrame(loop);
 }
-function boot(d){size();if(d?.S){S=d.S;S.level??=1;mode=d.mode=='play'||d.mode=='quitting'?'paused':d.mode;showOrder();$('score').textContent=score();$('levelscore').textContent=$('wonscore').textContent=score();if(mode=='over'){$('final').textContent=score();$('stats').textContent=`You reached level ${S.level}. Soups served: ${S.soups}.`}}else{fresh();grow()}panels();requestAnimationFrame(loop)}
+function boot(d){size();if(d?.S){S=d.S;S.level??=1;S.scene??=0;S.look??=0;mode=d.mode=='play'||d.mode=='quitting'?'paused':d.mode;showOrder();$('score').textContent=score();$('levelscore').textContent=$('wonscore').textContent=score();if(mode=='over'){$('final').textContent=score();$('stats').textContent=`You reached level ${S.level}. Soups served: ${S.soups}.`}}else{fresh();grow()}panels();requestAnimationFrame(loop)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,mode}));
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 </script></body></html>

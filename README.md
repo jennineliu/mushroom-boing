@@ -31,6 +31,17 @@ Your last score and best score show on the start and pause screens. The game ove
 - **Level 1** ends when you pass 5,000 points.
 - **Level 2** carries your score and ladybirds over and ends when you pass 10,000 points and win the grand prize: an invitation to the mushroom kingdom, where the mushrooms dance around Pip and set off fireworks. The mushrooms are smaller, further apart and more likely to move, and a new ladybird takes three soups instead of two.
 
+## Scenery
+
+The forest changes every 3,000 points:
+
+| Points | Scene |
+| --- | --- |
+| 0 | Morning forest |
+| 3,000 | Autumn woods, with falling leaves |
+| 6,000 | Firefly grove at twilight |
+| 9,000 | Winter night, with snow and northern lights |
+
 ## Run it yourself
 
 Download `index.html` and open it in a browser. There is nothing to install.
